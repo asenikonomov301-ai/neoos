@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>NeoOS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #000;
+      color: #eee;
+      overflow: hidden;
+    }
+
+    /* ---------- Common layout ---------- */
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* ---------- Boot screen ---------- */
+
+    .boot-screen {
+      background: radial-gradient(circle at top, #222 0%, #050509 60%, #000 100%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #0cf;
+    }
+
+    .boot-logo {
+      font-size: 34px;
+      letter-spacing: 0.35em;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .boot-error {
+      font-family: "Consolas", "SF Mono", monospace;
+      font-size: 14px;
+      color: #f66;
+      margin-bottom: 12px;
+    }
+
+    .boot-box {
+      width: 320px;
+      max-width: 80vw;
+      border: 1px solid #333;
+      background: #050509;
+      padding: 16px;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+      font-family: "Consolas", "SF Mono", monospace;
+      font-size: 12px;
+      color: #bbb;
+      max-height: 45vh;
+      overflow-y: auto;
+    }
+
+    .boot-line {
+      margin: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .boot-highlight {
+      color: #0cf;
+    }
+
+    .boot-fail {
+      color: #f33;
+    }
+
+    .boot-progress {
+      margin-top: 10px;
+      height: 10px;
+      border-radius: 999px;
+      border: 1px solid #333;
+      overflow: hidden;
+      background: #111;
+      width: 320px;
+      max-width: 80vw;
+    }
+
+    .boot-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0cf, #0f9, #f5e663);
+      transition: width 0.3s linear;
+    }
+
+    .boot-footer {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #777;
+      text-align: center;
+    }
+
+    .boot-press {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #ccc;
+      text-align: center;
+    }
+
+    .boot-tv-ghost {
+      position: fixed;
+      right: 4%;
+      bottom: 4%;
+      width: 180px;
+      max-width: 35vw;
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    .boot-tv-ghost img {
+      width: 100%;
+      display: block;
+    }
+
+    /* ---------- Home screen ---------- */
+
+    .home-screen {
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(135deg, #0a0a0f, #1a1a28, #0f0f18);
+      background-size: 400% 400%;
+      animation: gradientShift 18s ease infinite;
+      padding: 24px 0 16px;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .home-header {
+      width: 100%;
+      padding: 0 32px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .home-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .home-logo-text {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: #0cf;
+      text-shadow: 0 0 12px rgba(0, 200, 255, 0.6);
+      text-transform: uppercase;
+    }
+
+    .home-logo-img {
+      height: 32px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 0 6px rgba(0,0,0,0.6));
+    }
+
+    .home-clock {
+      font-size: 16px;
+      color: #bbb;
+    }
+
+    .section-title {
+      width: 100%;
+      max-width: 1100px;
+      font-size: 18px;
+      margin: 10px 0 10px;
+      padding-left: 28px;
+      color: #9cf;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .app-grid {
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+      padding: 0 24px 24px;
+    }
+
+    .app-tile {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.18s;
+      backdrop-filter: blur(6px);
+      color: #eee;
+    }
+
+    .app-tile:hover {
+      transform: scale(1.06);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 18px rgba(0, 200, 255, 0.3);
+    }
+
+    .home-footer {
+      width: 100%;
+      text-align: center;
+      padding: 8px 0 6px;
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* ---------- Shared app screen style (Settings/Network/Store/Diag/TV) ---------- */
+
+    .tv-screen,
+    .settings-screen,
+    .network-screen,
+    .store-screen,
+    .diag-screen {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background: #000;
+      padding: 16px 0 10px;
+    }
+
+    .tv-header {
+      width: 100%;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to right, #050506, #111);
+      border-bottom: 1px solid #222;
+    }
+
+    .tv-title {
+      font-size: 18px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #0cf;
+    }
+
+    .tv-status {
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .tv-dot {
+      height: 8px;
+      width: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      background-color: #0f0;
+      box-shadow: 0 0 8px #0f0;
+    }
+
+    .tv-main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 10px auto 0;
+      padding: 0 10px;
+    }
+
+    .channel-card {
+      background: #080808;
+      border-radius: 12px;
+      border: 1px solid #222;
+      padding: 14px;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .channel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .channel-name {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .channel-meta {
+      font-size: 11px;
+      color: #999;
+      text-align: right;
+    }
+
+    .player-wrapper {
+      position: relative;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    video {
+      width: 100%;
+      height: auto;
+      background: #000;
+      border-radius: 8px;
+      border: 1px solid #222;
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #888;
+      text-align: center;
+    }
+
+    .tv-footer {
+      width: 100%;
+      text-align: center;
+      padding: 6px 0 10px;
+      font-size: 11px;
+      color: #555;
+    }
+
+    .tv-back {
+      cursor: pointer;
+      color: #ccc;
+      font-size: 13px;
+      margin-right: 14px;
+      opacity: 0.8;
+      transition: 0.15s;
+    }
+
+    .tv-back:hover {
+      opacity: 1;
+      color: #fff;
+    }
+
+    /* ---------- Settings styles ---------- */
+
+    .setting-row {
+      font-size: 15px;
+      margin: 8px 0;
+      color: #ccc;
+    }
+
+    .setting-off {
+      color: #f66;
+      margin-left: 6px;
+    }
+
+    .setting-on {
+      color: #0f9;
+      margin-left: 6px;
+    }
+
+    /* ---------- Network styles ---------- */
+
+    .wifi-item {
+      margin: 10px 0;
+      font-size: 15px;
+      color: #ccc;
+    }
+
+    .wifi-button {
+      margin-top: 14px;
+      padding: 10px 18px;
+      background: #0cf;
+      border: none;
+      border-radius: 6px;
+      color: #000;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .wifi-button:hover {
+      background: #0af;
+    }
+
+    /* ---------- Store styles ---------- */
+
+    .store-item {
+      margin: 10px 0;
+      font-size: 15px;
+      color: #ccc;
+    }
+
+    /* ---------- Diagnostics styles ---------- */
+
+    .diag-button {
+      margin-top: 20px;
+      padding: 14px 28px;
+      background: #0cf;
+      border: none;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #000;
+    }
+
+    .diag-button:hover {
+      background: #0af;
+    }
+
+    .diag-result {
+      margin-top: 20px;
+      font-size: 16px;
+      color: #ccc;
+    }
+
+    /* ---------- Crash / NO SIGNAL overlay ---------- */
+
+    .crash-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, #222 0%, #000 50%, #000 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #f2f2f2;
+      z-index: 9999;
+    }
+
+    .crash-overlay.active {
+      display: flex;
+    }
+
+    .crash-static {
+      position: absolute;
+      inset: 0;
+      opacity: 0.22;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.12) 0px,
+        rgba(255, 255, 255, 0.12) 1px,
+        rgba(0, 0, 0, 0.1) 1px,
+        rgba(0, 0, 0, 0.1) 3px
+      );
+      animation: staticFlicker 0.3s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes staticFlicker {
+      0% { opacity: 0.18; }
+      50% { opacity: 0.32; }
+      100% { opacity: 0.2; }
+    }
+
+    .crash-box {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 20px 24px;
+      border: 2px solid #444;
+      background: rgba(0, 0, 0, 0.85);
+      border-radius: 10px;
+      min-width: 260px;
+    }
+
+    .crash-title {
+      font-size: 20px;
+      margin-bottom: 10px;
+      letter-spacing: 0.15em;
+    }
+
+    .crash-sub {
+      font-size: 13px;
+      color: #bbb;
+      margin: 4px 0;
+    }
+
+    .crash-sub-strong {
+      color: #f46;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .crash-tip {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .crash-tv-image {
+      position: absolute;
+      bottom: 4%;
+      right: 4%;
+      width: 220px;
+      max-width: 40vw;
+      opacity: 0.28;
+      filter: grayscale(60%);
+      z-index: 1;
+    }
+
+    .crash-tv-image img {
+      width: 100%;
+      display: block;
+    }
+
+    /* ---------- Responsive tweaks ---------- */
+
+    @media (max-width: 700px) {
+      .home-header {
+        padding: 0 16px 12px;
+      }
+      .home-logo-text {
+        font-size: 22px;
+      }
+      .section-title {
+        padding-left: 18px;
+      }
+      .app-grid {
+        padding: 0 16px 18px;
+      }
+      .boot-box {
+        width: 260px;
+      }
+      .boot-logo {
+        font-size: 26px;
+      }
+      .boot-progress {
+        width: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BOOT SCREEN -->
+  <div class="screen boot-screen active" id="bootScreen">
+    <div class="boot-logo">NEOOS</div>
+    <div class="boot-error">ERROR: NEOOS_NOT_SUPPORT</div>
+    <div class="boot-box" id="bootLog">
+      <div class="boot-line">Initialising legacy panel...</div>
+      <div class="boot-line">Checking tuner... <span class="boot-highlight">OK</span></div>
+      <div class="boot-line">Checking inputs... <span class="boot-highlight">HDMI 1 / HDMI 2</span></div>
+      <div class="boot-line">Checking RAM... <span class="boot-highlight">0.0 MB &nbsp;OK</span></div>
+      <div class="boot-line">Checking GPU... <span class="boot-fail">NOT FOUND</span></div>
+      <div class="boot-line">Loading NeoOS shell... <span class="boot-highlight">FORCED</span></div>
+      <div class="boot-line">Applying budget mode... <span class="boot-highlight">ENABLED</span></div>
+    </div>
+    <div class="boot-progress">
+      <div class="boot-progress-bar" id="bootProgressBar"></div>
+    </div>
+    <div class="boot-footer">
+      Georgina approved, with budget hardware in mind.
+    </div>
+    <div class="boot-press" id="bootPress">Booting anyway...</div>
+
+    <div class="boot-tv-ghost">
+      <img src="neo_tv.png" alt="Legacy NEO model">
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div class="screen home-screen" id="homeScreen">
+    <div class="home-header">
+      <div class="home-logo-wrap">
+        <img src="neo_logo.png" alt="NEO logo" class="home-logo-img">
+        <div class="home-logo-text">NeoOS</div>
+      </div>
+      <div class="home-clock" id="homeClock"></div>
+    </div>
+
+    <div class="section-title">TV & Media</div>
+    <div class="app-grid">
+      <div class="app-tile" onclick="goToTV()">City TV</div>
+      <div class="app-tile">Coming Soon</div>
+      <div class="app-tile">Coming Soon</div>
+    </div>
+
+    <div class="section-title">System</div>
+    <div class="app-grid">
+      <div class="app-tile" onclick="goToSettings()">Settings</div>
+      <div class="app-tile" onclick="goToNetwork()">Network</div>
+      <div class="app-tile" onclick="goToStore()">NeoOS Store</div>
+      <div class="app-tile" onclick="goToDiagnostics()">Diagnostics</div>
+    </div>
+
+    <div class="home-footer">
+      NeoOS Launcher · v0.1 · Georgina approved, with budget hardware in mind
+    </div>
+  </div>
+
+  <!-- TV SCREEN (CITY TV) -->
+  <div class="screen tv-screen" id="tvScreen">
+    <div class="tv-header">
+      <div>
+        <span class="tv-back" onclick="backToHome()">← HOME</span>
+        <span class="tv-title">NeoOS TV</span>
+      </div>
+      <div class="tv-status">
+        <span class="tv-dot"></span>
+        CITY TV · LIVE
+      </div>
+    </div>
+
+    <div class="tv-main">
+      <div class="channel-card">
+        <div class="channel-header">
+          <div class="channel-name">City TV</div>
+          <div class="channel-meta">
+            Source: tv.city.bg<br>
+            Format: HLS · .m3u8
+          </div>
+        </div>
+
+        <div class="player-wrapper">
+          <video id="cityPlayer" controls autoplay playsinline>
+            <source src="https://tv.city.bg/play/tshls/citytv/index.m3u8" type="application/x-mpegURL">
+            Your browser does not support HLS playback.
+          </video>
+        </div>
+
+        <div class="hint">
+          If the stream doesn’t start, press play once.<br>
+          On some TVs you may need to allow media autoplay in the browser.
+        </div>
+      </div>
+    </div>
+
+    <div class="tv-footer">
+      NeoOS IPTV · City TV only build · v0.1 · Georgina approved, with budget hardware in mind
+    </div>
+  </div>
+
+  <!-- SETTINGS SCREEN -->
+  <div class="screen settings-screen" id="settingsScreen">
+    <div class="tv-header">
+      <div>
+        <span class="tv-back" onclick="backToHome()">← HOME</span>
+        <span class="tv-title">Settings</span>
+      </div>
+    </div>
+
+    <div class="tv-main">
+      <div class="channel-card">
+        <div class="channel-name">System Settings</div>
+        <div class="hint">All settings are read-only (Vestel mode)</div>
+
+        <div style="margin-top: 14px;">
+          <div class="setting-row">Smart Features: <span class="setting-off">OFF</span></div>
+          <div class="setting-row">HDR: <span class="setting-off">OFF</span></div>
+          <div class="setting-row">Bluetooth: <span class="setting-off">NOT SUPPORTED</span></div>
+          <div class="setting-row">Budget Mode: <span class="setting-on">ENABLED</span></div>
+          <div class="setting-row">Energy Saving: <span class="setting-on">HIGH</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tv-footer">
+      NeoOS Settings · Read-only · Georgina approved
+    </div>
+  </div>
+
+  <!-- NETWORK SCREEN -->
+  <div class="screen network-screen" id="networkScreen">
+    <div class="tv-header">
+      <div>
+        <span class="tv-back" onclick="backToHome()">← HOME</span>
+        <span class="tv-title">Network</span>
+      </div>
+    </div>
+
+    <div class="tv-main">
+      <div class="channel-card">
+        <div class="channel-name">Available Networks</div>
+
+        <div class="wifi-item">NEO_Guest — Weak</div>
+        <div class="wifi-item">BudgetNet_2G — Very Weak</div>
+        <div class="wifi-item">Vodafone123 — Not Supported</div>
+        <div class="wifi-item">Georgina_Hotspot — Strong (Password Unknown)</div>
+
+        <button class="wifi-button" onclick="alert('Connection failed. Budget hardware detected.')">
+          Connect
+        </button>
+      </div>
+    </div>
+
+    <div class="tv-footer">
+      NeoOS Network · All connections unstable
+    </div>
+  </div>
+
+  <!-- STORE SCREEN -->
+  <div class="screen store-screen" id="storeScreen">
+    <div class="tv-header">
+      <div>
+        <span class="tv-back" onclick="backToHome()">← HOME</span>
+        <span class="tv-title">NeoOS Store</span>
+      </div>
+    </div>
+
+    <div class="tv-main">
+      <div class="channel-card">
+        <div class="channel-name">Available Apps</div>
+
+        <div class="store-item">YouTube — Unavailable</div>
+        <div class="store-item">Netflix — Unavailable</div>
+        <div class="store-item">Disney+ — Unavailable</div>
+        <div class="store-item">NeoOS Weather — Coming 2027</div>
+        <div class="store-item">Georgina Tools — Internal Only</div>
+      </div>
+    </div>
+
+    <div class="tv-footer">
+      NeoOS Store · No apps available
+    </div>
+  </div>
+
+  <!-- DIAGNOSTICS SCREEN -->
+  <div class="screen diag-screen" id="diagScreen">
+    <div class="tv-header">
+      <div>
+        <span class="tv-back" onclick="backToHome()">← HOME</span>
+        <span class="tv-title">Diagnostics</span>
+      </div>
+    </div>
+
+    <div class="tv-main">
+      <div class="channel-card" style="text-align:center;">
+        <div class="channel-name">System Test</div>
+
+        <button class="diag-button" onclick="runDiag()">
+          TEST
+        </button>
+
+        <div id="diagResult" class="diag-result"></div>
+      </div>
+    </div>
+
+    <div class="tv-footer">
+      NeoOS Diagnostics · Georgina certified
+    </div>
+  </div>
+
+  <!-- CRASH / ABSOLUTELY NO SIGNAL OVERLAY -->
+  <div class="crash-overlay" id="crashOverlay">
+    <div class="crash-static"></div>
+    <div class="crash-box">
+      <div class="crash-title">ABSOLUTELY NO SIGNAL</div>
+      <div class="crash-sub">CHECK CABLE.</div>
+      <div class="crash-sub">CHECK INPUT.</div>
+      <div class="crash-sub-strong">CHECK LIFE CHOICES.</div>
+      <div class="crash-tip">Press ENTER or click to return to NeoOS.</div>
+    </div>
+    <div class="crash-tv-image">
+      <img src="neo_tv.png" alt="Legacy NEO TV">
+    </div>
+  </div>
+
+  <script>
+    // ---------- State helpers ----------
+    const bootScreen = document.getElementById('bootScreen');
+    const homeScreen = document.getElementById('homeScreen');
+    const tvScreen = document.getElementById('tvScreen');
+    const settingsScreen = document.getElementById('settingsScreen');
+    const networkScreen = document.getElementById('networkScreen');
+    const storeScreen = document.getElementById('storeScreen');
+    const diagScreen = document.getElementById('diagScreen');
+    const crashOverlay = document.getElementById('crashOverlay');
+    const bootProgressBar = document.getElementById('bootProgressBar');
+    const bootPress = document.getElementById('bootPress');
+    const cityPlayer = document.getElementById('cityPlayer');
+
+    let bootDone = false;
+
+    function showScreen(screenEl) {
+      [bootScreen, homeScreen, tvScreen, settingsScreen, networkScreen, storeScreen, diagScreen].forEach(el => {
+        if (!el) return;
+        el.classList.remove('active');
+      });
+      if (screenEl) screenEl.classList.add('active');
+    }
+
+    function goToHome() {
+      showScreen(homeScreen);
+    }
+
+    function goToTV() {
+      showScreen(tvScreen);
+      if (cityPlayer) {
+        cityPlayer.play().catch(() => {});
+      }
+    }
+
+    function goToSettings() {
+      showScreen(settingsScreen);
+    }
+
+    function goToNetwork() {
+      showScreen(networkScreen);
+    }
+
+    function goToStore() {
+      showScreen(storeScreen);
+    }
+
+    function goToDiagnostics() {
+      showScreen(diagScreen);
+    }
+
+    // Back always triggers crash first
+    function backToHome() {
+      if (cityPlayer && !cityPlayer.paused) {
+        cityPlayer.pause();
+      }
+      showCrash();
+    }
+
+    // ---------- Boot animation ----------
+    function startBoot() {
+      let progress = 0;
+      const steps = [
+        'Forcing unsupported panel into NeoOS mode...',
+        'Ignoring GPU failure...',
+        'Enabling ultra-budget profile...',
+        'Generating fake smart features...',
+        'Deciding to continue anyway...',
+        'Finalising boot sequence...'
+      ];
+      let idx = 0;
+
+      const interval = setInterval(() => {
+        progress += 18;
+        if (progress > 100) progress = 100;
+        if (bootProgressBar) {
+          bootProgressBar.style.width = progress + '%';
+        }
+
+        if (idx < steps.length) {
+          const log = document.getElementById('bootLog');
+          if (log) {
+            const line = document.createElement('div');
+            line.className = 'boot-line';
+            line.textContent = steps[idx];
+            log.appendChild(line);
+            log.scrollTop = log.scrollHeight;
+          }
+          idx++;
+        }
+
+        if (progress >= 100) {
+          clearInterval(interval);
+          bootDone = true;
+          if (bootPress) {
+            bootPress.textContent = 'Press any key or click to enter NeoOS.';
+          }
+        }
+      }, 600);
+    }
+
+    function finishBoot() {
+      if (!bootDone) return;
+      showScreen(homeScreen);
+    }
+
+    // Start boot on load
+    window.addEventListener('load', () => {
+      showScreen(bootScreen);
+      startBoot();
+    });
+
+    // Allow skipping once boot is done
+    document.addEventListener('keydown', () => {
+      if (bootScreen.classList.contains('active')) {
+        finishBoot();
+      }
+    });
+    document.addEventListener('click', () => {
+      if (bootScreen.classList.contains('active')) {
+        finishBoot();
+      }
+    });
+
+    // ---------- Clock ----------
+    function updateClock() {
+      const clockEl = document.getElementById('homeClock');
+      if (!clockEl) return;
+      const now = new Date();
+      const h = now.getHours().toString().padStart(2, '0');
+      const m = now.getMinutes().toString().padStart(2, '0');
+      clockEl.textContent = `${h}:${m}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ---------- Diagnostics logic ----------
+    function runDiag() {
+      const r = document.getElementById('diagResult');
+      if (!r) return;
+      r.textContent = "your TV ok. if broken give to geogrina. she fix with tool and hope.";
+    }
+
+    // ---------- Crash / NO SIGNAL ----------
+    function showCrash() {
+      if (!crashOverlay) return;
+      crashOverlay.classList.add('active');
+      if (cityPlayer && !cityPlayer.paused) {
+        cityPlayer.pause();
+      }
+    }
+
+    function hideCrash() {
+      if (!crashOverlay) return;
+      crashOverlay.classList.remove('active');
+      goToHome();
+    }
+
+    // Key: "C" triggers crash from anywhere (manual chaos)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'c' || e.key === 'C') {
+        showCrash();
+      }
+      if (crashOverlay.classList.contains('active') && (e.key === 'Enter' || e.key === 'Escape')) {
+        hideCrash();
+      }
+    });
+
+    // Click to dismiss crash overlay
+    if (crashOverlay) {
+      crashOverlay.addEventListener('click', hideCrash);
+    }
+  </script>
+</body>
+</html>
